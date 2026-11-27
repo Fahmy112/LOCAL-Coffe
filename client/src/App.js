@@ -1,29 +1,21 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useState, useEffect, useCallback } from 'react';
-import './App.css'; // تأكد من تحديث هذا الملف بالتنسيقات الجديدة
-import { Button, Typography, Container, Box, TextField, FormControl, InputLabel, Select, MenuItem,
-  Card, CardContent,CardActions,  IconButton, Grid, Tabs, Tab } from '@mui/material';
+import './App.css';
+import {
+  Button, Typography, Container, Box, TextField, FormControl, InputLabel,
+  Select, MenuItem, Card, CardContent, CardActions, IconButton, Grid, Tabs, Tab
+} from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 
-
-// استيراد المكونات الأخرى
 import ReportsDashboard from './ReportsDashboard';
 import InventoryManagement from './InventoryManagement';
 import Receipt from './Receipt';
 import logo from './assets/logo.png';
+import mockProducts from './data/products.json';
 
-// Theme is now defined and provided in index.js
+const DEMO_MODE = true;
 
-// --- تعريف المكونات الفرعية (Sub-Components Definition) ---
-// تم نقل LoginScreen و RegisterUserScreen خارج مكون App
-// لحل مشكلة تحذير ESLint "unused-vars" ولتحسين هيكلة الكود.
-
-/**
- * مكون شاشة تسجيل الدخول.
- * @param {object} props - خصائص المكون.
- * @param {function} props.onLogin - دالة يتم استدعاؤها عند محاولة تسجيل الدخول.
- */
 const LoginScreen = ({ onLogin }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -46,10 +38,26 @@ const LoginScreen = ({ onLogin }) => {
           bgcolor: 'background.paper',
         }}
       >
-        <img src={logo} alt="شعار الكاشير" style={{ width: 200, height: 70, objectFit: 'cover', borderRadius: 8, marginBottom: 16, boxShadow: '0 2px 8px #1976d2' }} />
-        <Typography component="h1" variant="h5" sx={{ mb: 3, fontWeight: 'bold', letterSpacing: 1 }}>
+        <img
+          src={logo}
+          alt="شعار الكاشير"
+          style={{
+            width: 200,
+            height: 70,
+            objectFit: 'cover',
+            borderRadius: 8,
+            marginBottom: 16,
+            boxShadow: '0 2px 8px #1976d2'
+          }}
+        />
+        <Typography component="h1" variant="h5" sx={{ mb: 2, fontWeight: 'bold', letterSpacing: 1 }}>
           تسجيل الدخول
         </Typography>
+        {DEMO_MODE && (
+          <Typography variant="caption" color="text.secondary" sx={{ mb: 2, textAlign: 'center' }}>
+            نسخة تجريبية (Demo): يمكنك الدخول بأي اسم مستخدم وكلمة مرور (مثال: admin / 1234)
+          </Typography>
+        )}
         <form onSubmit={handleSubmit} style={{ width: '100%' }}>
           <TextField
             margin="normal"
@@ -92,15 +100,10 @@ const LoginScreen = ({ onLogin }) => {
   );
 };
 
-/**
- * مكون شاشة تسجيل مستخدم جديد (للمدير/المسؤول فقط).
- * @param {object} props - خصائص المكون.
- * @param {function} props.onRegister - دالة يتم استدعاؤها عند محاولة تسجيل مستخدم.
- */
 const RegisterUserScreen = ({ onRegister }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('cashier'); // الافتراضي: كاشير
+  const [role, setRole] = useState('cashier');
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -160,18 +163,14 @@ const RegisterUserScreen = ({ onRegister }) => {
   );
 };
 
-// --- المكون الرئيسي للتطبيق (App Component) ---
 function App() {
-  // --- حالات المكون (Component States) ---
-  const [products, setProducts] = useState([]); // جميع المنتجات
-  const [filteredProducts, setFilteredProducts] = useState([]); // المنتجات بعد التصفية بالفئة
-  const [categories, setCategories] = useState([]); // قائمة الفئات المتاحة
-  const [selectedCategory, setSelectedCategory] = useState('all'); // الفئة المختارة حاليًا
+  const [products, setProducts] = useState([]);
+  const [filteredProducts, setFilteredProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('all');
 
-  // قائمة الفئات الثابتة (تظهر دائمًا)
-  const staticCategories = [
-    'وجبات خفيفة'
-  ];
+  const staticCategories = ['وجبات خفيفة'];
+
   const [cart, setCart] = useState([]);
   const [total, setTotal] = useState(0);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -182,82 +181,31 @@ function App() {
   const [showInventory, setShowInventory] = useState(false);
   const [lastOrder, setLastOrder] = useState(null);
   const [showReceipt, setShowReceipt] = useState(false);
+
   const API_BASE_URL = process.env.NODE_ENV === 'production'
-  ? '/api' // هذا للتشغيل على Vercel، حيث تكون الواجهة الأمامية والخلفية على نفس النطاق
-  : 'http://localhost:5000/api'; // للتشغيل المحلي
+    ? '/api'
+    : 'http://localhost:5000/api';
 
-  // --- تأثيرات المكون (Component Effects) ---
+  const applyProductsData = useCallback((data) => {
+    const safeData = Array.isArray(data) ? data : [];
+    setProducts(safeData);
+    const uniqueCategories = Array.from(new Set([
+      ...staticCategories,
+      ...safeData.map(p => p.category).filter(Boolean)
+    ]));
+    setCategories(['all', ...uniqueCategories]);
+  }, []);
 
-  // 1. التحقق من حالة التوثيق عند تحميل التطبيق
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      fetch(`${API_BASE_URL}/auth/user`, {
-        headers: { 'x-auth-token': token }
-      })
-        .then(response => {
-          if (response.ok) {
-            return response.json();
-          } else {
-            localStorage.removeItem('token');
-            throw new Error('Invalid token');
-          }
-        })
-        .then(userData => {
-          setIsAuthenticated(true);
-          setUser(userData);
-          setShowLogin(false);
-          fetchProducts(token); // جلب المنتجات والفئات بعد التوثيق
-        })
-        .catch(error => {
-          console.error('Authentication check failed:', error);
-          setIsAuthenticated(false);
-          setUser(null);
-          setShowLogin(true);
-        });
-    }
-  // eslint-disable-next-line no-use-before-define, react-hooks/exhaustive-deps
-  },[]);
-
-  // 2. تحديث الإجمالي عند تغيير سلة المشتريات
-  useEffect(() => {
-    const newTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    setTotal(newTotal);
-  }, [cart]);
-
-  // 3. تصفية المنتجات عند تغيير الفئة المختارة أو تحديث قائمة المنتجات
-  useEffect(() => {
-    const byCategory = selectedCategory === 'all'
-      ? products
-      : products.filter(product => product.category === selectedCategory);
-  
-    const bySearch = searchTerm.trim() === ''
-      ? byCategory
-      : byCategory.filter(product =>
-          product.name.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-  
-    setFilteredProducts(bySearch);
-  }, [selectedCategory, products, searchTerm]);
-  
-
-
-  // --- استدعاءات API (API Calls) ---
-
-  /**
-   * جلب المنتجات من الواجهة الخلفية.
-   * @param {string} token - توكن المصادقة.
-   */
   const fetchProducts = useCallback((token) => {
-    if (!token) {
-      console.warn('No token provided for fetching products.');
+    if (DEMO_MODE) {
+      applyProductsData(mockProducts);
       return;
     }
 
+    if (!token) return;
+
     fetch(`${API_BASE_URL}/products`, {
-      headers: {
-        'x-auth-token': token
-      }
+      headers: { 'x-auth-token': token }
     })
       .then(response => {
         if (response.status === 401 || response.status === 403) {
@@ -266,30 +214,77 @@ function App() {
           setUser(null);
           setShowLogin(true);
           alert('جلسة المستخدم انتهت أو ليس لديك صلاحية. يرجى تسجيل الدخول مرة أخرى.');
-          return;
+          return null;
         }
         return response.json();
       })
       .then(data => {
-        if (data) {
-          setProducts(data);
-          // استخراج الفئات الفريدة من المنتجات ودمجها مع الفئات الثابتة
-          const uniqueCategories = Array.from(new Set([
-            ...staticCategories,
-            ...data.map(p => p.category)
-          ]));
-          setCategories(['all', ...uniqueCategories]);
-        }
+        if (data) applyProductsData(data);
       })
       .catch(error => console.error('Error fetching products:', error));
-  }, []); // لا يوجد تبعيات داخل useCallback لتجنب إعادة الإنشاء غير الضرورية
+  }, [API_BASE_URL, applyProductsData]);
 
-  // --- إدارة سلة المشتريات (Cart Management) ---
+  useEffect(() => {
+    if (DEMO_MODE) {
+      const savedUser = localStorage.getItem('demo_user');
+      if (savedUser) {
+        try {
+          const parsedUser = JSON.parse(savedUser);
+          setIsAuthenticated(true);
+          setUser(parsedUser);
+          setShowLogin(false);
+          fetchProducts('demo-token');
+        } catch {
+          localStorage.removeItem('demo_user');
+        }
+      }
+      return;
+    }
 
-  /**
-   * إضافة منتج إلى سلة المشتريات.
-   * @param {object} product - تفاصيل المنتج المراد إضافته.
-   */
+    const token = localStorage.getItem('token');
+    if (token) {
+      fetch(`${API_BASE_URL}/auth/user`, {
+        headers: { 'x-auth-token': token }
+      })
+        .then(response => {
+          if (response.ok) return response.json();
+          localStorage.removeItem('token');
+          throw new Error('Invalid token');
+        })
+        .then(userData => {
+          setIsAuthenticated(true);
+          setUser(userData);
+          setShowLogin(false);
+          fetchProducts(token);
+        })
+        .catch(error => {
+          console.error('Authentication check failed:', error);
+          setIsAuthenticated(false);
+          setUser(null);
+          setShowLogin(true);
+        });
+    }
+  }, []);
+
+  useEffect(() => {
+    const newTotal = cart.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+    setTotal(newTotal);
+  }, [cart]);
+
+  useEffect(() => {
+    const byCategory = selectedCategory === 'all'
+      ? products
+      : products.filter(product => product.category === selectedCategory);
+
+    const bySearch = searchTerm.trim() === ''
+      ? byCategory
+      : byCategory.filter(product =>
+          product.name.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+
+    setFilteredProducts(bySearch);
+  }, [selectedCategory, products, searchTerm]);
+
   const addToCart = (product) => {
     setCart(prevCart => {
       const existingItem = prevCart.find(item => item._id === product._id);
@@ -297,16 +292,11 @@ function App() {
         return prevCart.map(item =>
           item._id === product._id ? { ...item, quantity: item.quantity + 1 } : item
         );
-      } else {
-        return [...prevCart, { ...product, quantity: 1 }];
       }
+      return [...prevCart, { ...product, quantity: 1 }];
     });
   };
 
-  /**
-   * زيادة كمية منتج معين في السلة.
-   * @param {string} id - معرّف المنتج.
-   */
   const increaseQuantity = (id) => {
     setCart(prevCart =>
       prevCart.map(item =>
@@ -315,24 +305,42 @@ function App() {
     );
   };
 
-  /**
-   * تقليل كمية منتج معين في السلة.
-   * @param {string} id - معرّف المنتج.
-   */
   const decreaseQuantity = (id) => {
     setCart(prevCart =>
-      prevCart.map(item =>
-        item._id === id ? { ...item, quantity: item.quantity - 1 } : item
-      ).filter(item => item.quantity > 0)
+      prevCart
+        .map(item =>
+          item._id === id ? { ...item, quantity: item.quantity - 1 } : item
+        )
+        .filter(item => item.quantity > 0)
     );
   };
 
-  /**
-   * إرسال طلب الشراء إلى الواجهة الخلفية.
-   */
   const placeOrder = async () => {
     if (cart.length === 0) {
       alert('السلة فارغة!');
+      return;
+    }
+
+    if (DEMO_MODE) {
+      const demoOrder = {
+        _id: `ORD-${Date.now().toString().slice(-6)}`,
+        orderDate: new Date().toISOString(),
+        orderedBy: { username: user?.username || 'demo_user' },
+        status: 'مكتمل',
+        items: cart.map((item, idx) => ({
+          _id: item._id || `item-${idx}`,
+          productId: item._id,
+          name: item.name,
+          price: Number(item.price),
+          quantity: item.quantity
+        })),
+        totalAmount: total
+      };
+
+      setCart([]);
+      setTotal(0);
+      setLastOrder(demoOrder);
+      setShowReceipt(true);
       return;
     }
 
@@ -386,10 +394,8 @@ function App() {
           setLastOrder(fullOrderData);
           setShowReceipt(true);
         } else {
-          console.error('Failed to fetch full order details for printing:', fullOrderData);
           alert('تم استلام الطلب، ولكن فشل جلب تفاصيل الطباعة.');
         }
-
       } else {
         alert(data.msg || 'حدث خطأ أثناء إرسال الطلب.');
       }
@@ -399,14 +405,23 @@ function App() {
     }
   };
 
-  // --- إدارة المصادقة والتفويض (Authentication & Authorization) ---
-
-  /**
-   * دالة تسجيل الدخول.
-   * @param {string} username - اسم المستخدم.
-   * @param {string} password - كلمة المرور.
-   */
   const handleLogin = async (username, password) => {
+    if (DEMO_MODE) {
+      const cleanName = username.trim() || 'admin';
+      const demoUser = {
+        username: cleanName,
+        role: cleanName.toLowerCase() === 'cashier' ? 'cashier' : 'admin'
+      };
+      localStorage.setItem('demo_user', JSON.stringify(demoUser));
+      setIsAuthenticated(true);
+      setUser(demoUser);
+      setShowLogin(false);
+      fetchProducts('demo-token');
+      setShowReports(false);
+      setShowInventory(false);
+      return;
+    }
+
     try {
       const response = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
@@ -431,11 +446,9 @@ function App() {
     }
   };
 
-  /**
-   * دالة تسجيل الخروج.
-   */
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('demo_user');
     setIsAuthenticated(false);
     setUser(null);
     setCart([]);
@@ -448,13 +461,12 @@ function App() {
     alert('تم تسجيل الخروج بنجاح.');
   };
 
-  /**
-   * دالة لتسجيل مستخدم جديد (للمدير/المسؤول فقط).
-   * @param {string} username - اسم المستخدم الجديد.
-   * @param {string} password - كلمة المرور للمستخدم الجديد.
-   * @param {string} role - دور المستخدم الجديد (cashier, manager, admin).
-   */
   const handleRegisterUser = async (username, password, role) => {
+    if (DEMO_MODE) {
+      alert(`تمت إضافة المستخدم التجريبي (${username}) بصلاحية (${role}) في وضع الديمو.`);
+      return;
+    }
+
     const token = localStorage.getItem('token');
     if (!token) {
       alert('يجب أن تكون مديرًا أو مسؤولًا لتسجيل مستخدمين جدد.');
@@ -481,35 +493,47 @@ function App() {
     }
   };
 
-  // --- منطق العرض الرئيسي (Main Render Logic) ---
-
-  // إذا لم يكن المستخدم مسجل الدخول، اعرض شاشة الدخول فقط
   if (showLogin) {
-    return (
-      <LoginScreen onLogin={handleLogin} />
-    );
+    return <LoginScreen onLogin={handleLogin} />;
   }
 
   return (
     <div className="app">
       <header className="app-header">
-        <img src={logo} alt="شعار الكاشير" style={{ width: 240, height: 70, objectFit: 'cover', borderRadius: 8, marginRight: 12, verticalAlign: 'middle', boxShadow: '0 2px 8px #1976d2' }} />
-        {/* <h1>برنامج الكاشير</h1> */}
+        <img
+          src={logo}
+          alt="شعار الكاشير"
+          style={{
+            width: 240,
+            height: 70,
+            objectFit: 'cover',
+            borderRadius: 8,
+            marginRight: 12,
+            verticalAlign: 'middle',
+            boxShadow: '0 2px 8px #1976d2'
+          }}
+        />
         {isAuthenticated && user && (
           <div className="user-info">
             <span>مرحبًا، {user.username} ({user.role})</span>
             {(user.role === 'admin' || user.role === 'manager') && (
               <>
-                <button className="header-button" onClick={() => {
-                  setShowReports(prev => !prev);
-                  setShowInventory(false);
-                }}>
+                <button
+                  className="header-button"
+                  onClick={() => {
+                    setShowReports(prev => !prev);
+                    setShowInventory(false);
+                  }}
+                >
                   {showReports ? 'العودة للكاشير' : 'التقارير'}
                 </button>
-                <button className="header-button" onClick={() => {
-                  setShowInventory(prev => !prev);
-                  setShowReports(false);
-                }}>
+                <button
+                  className="header-button"
+                  onClick={() => {
+                    setShowInventory(prev => !prev);
+                    setShowReports(false);
+                  }}
+                >
                   {showInventory ? 'العودة للكاشير' : 'المخزون'}
                 </button>
               </>
@@ -519,18 +543,14 @@ function App() {
         )}
       </header>
 
-      {/* عرض المكونات بناءً على الـ State */}
       {showReports ? (
         <ReportsDashboard token={localStorage.getItem('token')} userRole={user?.role} />
       ) : showInventory ? (
         <InventoryManagement token={localStorage.getItem('token')} userRole={user?.role} />
       ) : (
-        // هذا هو العرض الافتراضي (شاشة الكاشير الرئيسية)
         <div className="main-layout">
-          {/* قسم عرض المنتجات */}
           <div className="products-section">
             <Typography variant="h2" gutterBottom>قائمة الطعام</Typography>
-            {/* تبويبات الفئات */}
             <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
               <Tabs
                 value={selectedCategory}
@@ -547,17 +567,17 @@ function App() {
                   />
                 ))}
               </Tabs>
-                </Box>
-                <Box sx={{ mb: 2 }}>
-                <TextField
-                  label="بحث عن منتج"
-                  variant="outlined"
-                  fullWidth
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </Box>
+            </Box>
 
+            <Box sx={{ mb: 2 }}>
+              <TextField
+                label="بحث عن منتج"
+                variant="outlined"
+                fullWidth
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </Box>
 
             <Grid container spacing={3}>
               {filteredProducts.length === 0 ? (
@@ -599,7 +619,6 @@ function App() {
             </Grid>
           </div>
 
-          {/* قسم سلة المشتريات */}
           <div className="cart-section">
             <Typography variant="h2" gutterBottom>سلة المشتريات</Typography>
             {cart.length === 0 ? (
@@ -608,14 +627,18 @@ function App() {
               <>
                 <ul className="cart-list">
                   {cart.map(item => (
-                    <Box component="li" key={item._id} sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      p: 1,
-                      borderBottom: '1px solid #eee',
-                      '&:last-child': { borderBottom: 'none' }
-                    }}>
+                    <Box
+                      component="li"
+                      key={item._id}
+                      sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        p: 1,
+                        borderBottom: '1px solid #eee',
+                        '&:last-child': { borderBottom: 'none' }
+                      }}
+                    >
                       <Typography variant="body1">
                         {item.name} ({item.price} ريال) x {item.quantity}
                       </Typography>
@@ -630,16 +653,19 @@ function App() {
                     </Box>
                   ))}
                 </ul>
-                <Box className="cart-summary" sx={{
-                  mt: 2,
-                  pt: 2,
-                  borderTop: '1px solid #ccc',
-                  position: 'sticky',
-                  bottom: 0,
-                  background: '#fff',
-                  zIndex: 10,
-                  boxShadow: '0 -2px 8px rgba(0,0,0,0.07)'
-                }}>
+                <Box
+                  className="cart-summary"
+                  sx={{
+                    mt: 2,
+                    pt: 2,
+                    borderTop: '1px solid #ccc',
+                    position: 'sticky',
+                    bottom: 0,
+                    background: '#fff',
+                    zIndex: 10,
+                    boxShadow: '0 -2px 8px rgba(0,0,0,0.07)'
+                  }}
+                >
                   <Typography variant="h4" gutterBottom sx={{ textAlign: 'center' }}>
                     الإجمالي: {total} ريال
                   </Typography>
@@ -667,7 +693,6 @@ function App() {
         </div>
       )}
 
-      {/* قسم إدارة المستخدمين (مرئي فقط للمسؤولين/المدراء) */}
       {(isAuthenticated && user && (user.role === 'admin' || user.role === 'manager') && !showReports && !showInventory) && (
         <Box sx={{ mt: 4, p: 3, border: '1px solid #e0e0e0', borderRadius: 2, bgcolor: 'background.paper' }}>
           <Typography variant="h3" gutterBottom>إدارة المستخدمين</Typography>
@@ -675,7 +700,6 @@ function App() {
         </Box>
       )}
 
-      {/* عرض الإيصال إذا كان موجودًا ومطلوبًا */}
       {showReceipt && (
         <Receipt
           orderDetails={lastOrder}

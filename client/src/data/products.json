@@ -1,0 +1,72 @@
+[
+  {
+    "_id": "prod-1",
+    "name": "إسبريسو دبل",
+    "category": "مشروبات ساخنة",
+    "price": 12,
+    "description": "إسبريسو غني بقوام كريمي محضر من حبوب محمصة بعناية.",
+    "image": "",
+    "stock": 50,
+    "ingredients": []
+  },
+  {
+    "_id": "prod-2",
+    "name": "كابتشينو",
+    "category": "مشروبات ساخنة",
+    "price": 16,
+    "description": "إسبريسو مع حليب مبخر ورغوة ناعمة.",
+    "image": "",
+    "stock": 40,
+    "ingredients": []
+  },
+  {
+    "_id": "prod-3",
+    "name": "لاتيه فانيلا",
+    "category": "مشروبات ساخنة",
+    "price": 18,
+    "description": "قهوة لاتيه متوازنة بنكهة الفانيلا الطبيعية.",
+    "image": "",
+    "stock": 35,
+    "ingredients": []
+  },
+  {
+    "_id": "prod-4",
+    "name": "آيس سبانش لاتيه",
+    "category": "مشروبات باردة",
+    "price": 20,
+    "description": "قهوة باردة مع حليب مكثف محلى ومكعبات ثلج.",
+    "image": "",
+    "stock": 30,
+    "ingredients": []
+  },
+  {
+    "_id": "prod-5",
+    "name": "موهيتو ليمون ونعناع",
+    "category": "الموهيتو",
+    "price": 17,
+    "description": "مشروب منعش بالليمون الطازج وأوراق النعناع والصودا.",
+    "image": "",
+    "stock": 25,
+    "ingredients": []
+  },
+  {
+    "_id": "prod-6",
+    "name": "بان كيك شوكولاتة",
+    "category": "بان كيك",
+    "price": 22,
+    "description": "قطع بان كيك طرية مقدمة مع صوص الشوكولاتة.",
+    "image": "",
+    "stock": 20,
+    "ingredients": []
+  },
+  {
+    "_id": "prod-7",
+    "name": "كرواسون بالزبدة",
+    "category": "وجبات خفيفة",
+    "price": 11,
+    "description": "كرواسون مخبوز طازج مقرمش من الخارج وطري من الداخل.",
+    "image": "",
+    "stock": 30,
+    "ingredients": []
+  }
+]
